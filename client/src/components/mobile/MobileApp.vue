@@ -1,50 +1,19 @@
 <template>
 	<div class="mobile-app">
 		<div v-if="!app.socketConnected" class="connection-banner" role="status">Reconnecting to the server</div>
-		<MobileDraft v-if="screen === 'draft'" />
-		<MobileDraftDone v-else-if="screen === 'done'" @lobby="showLobbyAfterDraft = true" />
-		<section v-else-if="screen === 'unsupported'" class="unsupported">
-			<h1>Not on phones yet</h1>
-			<p>This game mode only has the desktop layout for now. It works on a phone too, just smaller.</p>
-			<button type="button" class="btn big confirm" @click="app.setLayout('desktop')">
-				Use the desktop layout
-			</button>
-		</section>
-		<MobileLobby v-else />
+		<MobileDeck v-if="app.gameState === app.GameState.Brewing" />
+		<MobileDraft v-else />
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+// The phone layout. App.vue shows it instead of the desktop layout while drafting and for the resulting deck
+// (see App.ts, mobileLayout); it reads App's state and calls App's methods through useApp().
 import { useApp } from "./appContext";
-import MobileLobby from "./MobileLobby.vue";
 import MobileDraft from "./MobileDraft.vue";
-import MobileDraftDone from "./MobileDraftDone.vue";
+import MobileDeck from "./MobileDeck.vue";
 
 const app = useApp();
-const showLobbyAfterDraft = ref(false);
-
-// Which screen to show follows App's game state; the phone layout has no navigation of its own.
-const screen = computed<"lobby" | "draft" | "done" | "unsupported">(() => {
-	const states = app.GameState;
-	switch (app.gameState) {
-		case states.Picking:
-		case states.Waiting:
-		case states.Reviewing:
-			return "draft";
-		case states.Brewing:
-			return showLobbyAfterDraft.value ? "lobby" : "done";
-		case states.None:
-			return "lobby";
-		default:
-			return "unsupported";
-	}
-});
-
-watch(
-	() => app.gameState,
-	() => (showLobbyAfterDraft.value = false)
-);
 </script>
 
 <style scoped>
@@ -182,25 +151,5 @@ watch(
 	color: #1a1a1a;
 	font-weight: 700;
 	text-align: center;
-}
-
-.unsupported {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-	padding: 48px 20px;
-}
-
-.unsupported h1 {
-	margin: 0;
-	font-size: 1.6rem;
-	font-variant: small-caps;
-	color: var(--text);
-}
-
-.unsupported p {
-	margin: 0;
-	line-height: 1.45;
-	color: var(--muted);
 }
 </style>

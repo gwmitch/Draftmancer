@@ -65,6 +65,7 @@ import { eraseCookie, getCookie, setCookie } from "./cookies";
 import { ButtonColor, Alert, fireToast } from "./alerts";
 import { replaceAltArts } from "./altArtDisplay";
 import { AppInjectionKey } from "./components/mobile/appContext";
+import { askToUsePhoneLayout, isLayout, type Layout, PhoneScreenQuery } from "./components/mobile/phoneLayout";
 import parseCSV from "../../src/parseCSV";
 
 import type CardPool from "./components/CardPool.vue";
@@ -162,14 +163,12 @@ const defaultSettings = {
 	preferredBasics: "",
 	boosterCardScale: 1,
 	autoLand: true,
-	layout: "auto" as "auto" | "mobile" | "desktop", // "auto": the phone layout on narrow screens
+	layout: "ask" as Layout, // Phone layout for drafting, see components/mobile/phoneLayout.ts
 };
 const storedSettings = JSON.parse(localStorage.getItem(localStorageSettingsKey) ?? "{}");
 const initialSettings: typeof defaultSettings = Object.assign({ ...defaultSettings }, storedSettings);
 const layoutParam = new URLSearchParams(window.location.search).get("layout");
-if (layoutParam === "auto" || layoutParam === "mobile" || layoutParam === "desktop")
-	initialSettings.layout = layoutParam;
-const NarrowScreenQuery = window.matchMedia("(max-width: 700px)");
+if (isLayout(layoutParam)) initialSettings.layout = layoutParam;
 replaceAltArts.value = initialSettings.replaceAltArts;
 
 export type SessionUser = {
@@ -464,7 +463,8 @@ export default defineComponent({
 			pickOnDblclick: initialSettings.pickOnDblclick,
 			boosterCardScale: initialSettings.boosterCardScale,
 			layout: initialSettings.layout,
-			narrowScreen: NarrowScreenQuery.matches,
+			onPhone: PhoneScreenQuery.matches,
+			phoneLayoutPaused: false, // "Lobby" from the phone layout's deck screen, until the game state changes
 			enableSound: initialSettings.enableSound,
 			enableNotifications:
 				typeof Notification !== "undefined" &&
@@ -3824,8 +3824,9 @@ export default defineComponent({
 			const needed = this.neededWildcards.main[card.rarity as keyof typeof this.neededWildcards.main] || 0;
 			return needed < this.collectionInfos.wildcards[card.rarity as keyof typeof this.collectionInfos.wildcards];
 		},
-		setLayout(layout: "auto" | "mobile" | "desktop") {
+		setLayout(layout: Layout) {
 			this.layout = layout;
+			this.phoneLayoutPaused = false;
 		},
 		storeSettings() {
 			const settings: { [key: string]: unknown } = {};
@@ -3893,8 +3894,14 @@ export default defineComponent({
 		onEnterBoosterCards: onEnterBoosterCards,
 	},
 	computed: {
+		// The phone layout covers drafting and the resulting deck; everything else uses the desktop layout.
+		phoneLayoutAvailable(): boolean {
+			return [GameState.Picking, GameState.Waiting, GameState.Reviewing, GameState.Brewing].includes(
+				this.gameState
+			);
+		},
 		mobileLayout(): boolean {
-			return this.layout === "mobile" || (this.layout === "auto" && this.narrowScreen);
+			return this.layout === "mobile" && this.phoneLayoutAvailable && !this.phoneLayoutPaused;
 		},
 		deckDisplay(): typeof CardPool | null {
 			return this.$refs.deckDisplay as typeof CardPool | null;
@@ -4204,7 +4211,7 @@ export default defineComponent({
 
 			this.initializeSocket();
 			this.updateURLQuery();
-			NarrowScreenQuery.addEventListener("change", (e) => (this.narrowScreen = e.matches));
+			PhoneScreenQuery.addEventListener("change", (e) => (this.onPhone = e.matches));
 
 			// Initialized only now so it's correctly sync with the server.
 			this.useCollection = initialSettings.useCollection;
@@ -4343,6 +4350,13 @@ export default defineComponent({
 		},
 		layout() {
 			this.storeSettings();
+		},
+		async gameState(state: GameState) {
+			this.phoneLayoutPaused = false;
+			if (state === GameState.Picking && this.layout === "ask" && this.onPhone) {
+				const usePhoneLayout = await askToUsePhoneLayout();
+				if (usePhoneLayout !== null) this.layout = usePhoneLayout ? "mobile" : "desktop";
+			}
 		},
 		deck: {
 			deep: true,

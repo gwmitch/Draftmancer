@@ -1,17 +1,18 @@
 <template>
-	<header class="done-head">
-		<h1 class="section-title">Draft finished</h1>
+	<header class="deck-head">
+		<h1 class="section-title">Your deck</h1>
 		<p>{{ app.deck.length }} in your deck · {{ app.sideboard.length }} in the sideboard</p>
 	</header>
-	<main class="done-body">
+	<main class="deck-body">
 		<MobilePicks :cards="allPicks" />
 		<div v-if="exportText" class="export">
 			<label for="mobile-export">Select all and copy, then import in Arena</label>
 			<textarea id="mobile-export" ref="exportField" readonly :value="exportText"></textarea>
 		</div>
+		<button type="button" class="link" @click="app.setLayout('desktop')">Use the desktop layout</button>
 	</main>
-	<footer class="done-foot">
-		<button type="button" class="btn big" @click="emit('lobby')">Lobby</button>
+	<footer class="deck-foot">
+		<button type="button" class="btn big" @click="app.phoneLayoutPaused = true">Lobby</button>
 		<button type="button" class="btn big confirm" @click="copyForArena">
 			{{ copied ? "Copied" : "Copy for Arena" }}
 		</button>
@@ -24,7 +25,6 @@ import { exportToMTGA } from "../../exportToMTGA";
 import { useApp } from "./appContext";
 import MobilePicks from "./MobilePicks.vue";
 
-const emit = defineEmits<{ lobby: [] }>();
 const app = useApp();
 
 const allPicks = computed(() => [...app.deck, ...app.sideboard]);
@@ -54,25 +54,32 @@ async function copyForArena() {
 </script>
 
 <style scoped>
-.done-head {
+.deck-head {
 	padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
 	background: var(--panel);
 	border-bottom: 1px solid var(--rule);
 }
 
-.done-head h1 {
+.deck-head h1 {
 	font-size: 1.5rem;
 }
 
-.done-head p {
+.deck-head p {
 	margin: 2px 0 0;
 	color: var(--muted);
 }
 
-.done-body {
+.deck-body {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+}
+
+.link {
+	display: block;
+	margin: 0 auto 20px;
+	padding: 12px;
+	color: var(--link);
 }
 
 .export {
@@ -93,7 +100,7 @@ async function copyForArena() {
 	font-size: 14px;
 }
 
-.done-foot {
+.deck-foot {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -103,11 +110,11 @@ async function copyForArena() {
 	border-top: 1px solid var(--rule);
 }
 
-.done-foot .btn {
+.deck-foot .btn {
 	flex: 1;
 }
 
-.done-foot .confirm {
+.deck-foot .confirm {
 	flex: 1.5;
 }
 </style>

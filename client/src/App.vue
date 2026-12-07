@@ -2872,7 +2872,12 @@
 			<font-awesome-icon icon="fa-solid fa-exclamation-triangle" />
 			Disconnected
 		</div>
-		<button v-if="narrowScreen" type="button" class="blue switch-to-phone-layout" @click="setLayout('auto')">
+		<button
+			v-if="onPhone && phoneLayoutAvailable"
+			type="button"
+			class="blue switch-to-phone-layout"
+			@click="setLayout('mobile')"
+		>
 			Phone layout
 		</button>
 	</div>
@@ -2887,7 +2892,7 @@
 <style src="./css/chat.css"></style>
 
 <style scoped>
-/* Offered on narrow screens to people who switched to the desktop layout. */
+/* Offered on phones, while drafting, to people using the desktop layout. */
 .switch-to-phone-layout {
 	position: fixed;
 	right: 12px;
