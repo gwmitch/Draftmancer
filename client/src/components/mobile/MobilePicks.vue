@@ -1,30 +1,53 @@
 <template>
 	<div class="picks">
 		<div class="picks-head">
-			<h2>Your picks · {{ cards.length }}</h2>
+			<h2 class="section-title">
+				Your picks <span class="count">{{ cards.length }}</span>
+			</h2>
 			<span class="hint">{{ hint }}</span>
 		</div>
 
-		<div class="color-counts">
-			<div
-				v-for="group in colorCounts"
-				:key="group.key"
-				class="color-count"
-				:aria-label="`${group.label}: ${group.count}`"
+		<div class="summary">
+			<div class="color-counts">
+				<span
+					v-for="group in colorCounts"
+					:key="group.key"
+					class="color-count"
+					:class="{ none: group.count === 0 }"
+					:aria-label="`${group.label}: ${group.count}`"
+				>
+					<img v-if="group.symbol" :src="group.symbol" alt="" class="mana-symbol" />
+					<i v-else class="gold" aria-hidden="true"></i>
+					{{ group.count }}
+				</span>
+			</div>
+			<div class="curve" aria-label="Mana curve">
+				<div v-for="bar in curve" :key="bar.label" class="curve-bar">
+					<span class="curve-count">{{ bar.count || "" }}</span>
+					<b :style="{ height: `${bar.height}px` }"></b>
+					{{ bar.label }}
+				</div>
+			</div>
+		</div>
+
+		<div class="views" role="group" aria-label="Display">
+			<button
+				v-for="option in DisplayOptions"
+				:key="option.value"
+				type="button"
+				class="btn"
+				:class="{ on: display === option.value }"
+				:aria-pressed="display === option.value"
+				@click="display = option.value"
 			>
-				<i :style="{ background: group.color }"></i>
-				{{ group.count }}
-			</div>
+				{{ option.label }}
+			</button>
 		</div>
 
-		<div class="curve" aria-label="Mana curve">
-			<div v-for="bar in curve" :key="bar.label" class="curve-bar">
-				<b :style="{ height: `${bar.height}px`, opacity: bar.count ? 1 : 0.25 }"></b>
-				{{ bar.label }}
-			</div>
-		</div>
+		<p v-if="cards.length === 0" class="empty">No picks yet. They land here, sorted by colour and cost.</p>
 
-		<div class="pick-list">
+		<!-- List: one coloured bar per card -->
+		<div v-else-if="display === 'list'" class="pick-list">
 			<button
 				v-for="card in sorted"
 				:key="card.uniqueID"
@@ -34,9 +57,35 @@
 				@click="zoomed = card"
 			>
 				<span class="name">{{ card.name }}</span>
-				<span class="cost">{{ shortManaCost(card) }}</span>
+				<span class="cost">
+					<img v-for="(symbol, i) in manaSymbols(card)" :key="i" :src="symbol" alt="" class="mana-symbol" />
+				</span>
 			</button>
-			<p v-if="cards.length === 0" class="empty">No picks yet. They land here, sorted by colour and cost.</p>
+		</div>
+
+		<!-- Grid: card images, three across -->
+		<div v-else-if="display === 'grid'" class="pick-grid">
+			<button v-for="card in sorted" :key="card.uniqueID" type="button" class="grid-card" @click="zoomed = card">
+				<img :src="cardImage(card, app.language)" :alt="card.name" loading="lazy" decoding="async" />
+			</button>
+		</div>
+
+		<!-- Stacks: a column per mana value, cards overlapping so each name shows -->
+		<div v-else class="stacks">
+			<div v-for="column in stacks" :key="column.label" class="stack">
+				<div class="stack-head">
+					{{ column.label }} <span class="count">· {{ column.cards.length }}</span>
+				</div>
+				<button
+					v-for="card in column.cards"
+					:key="card.uniqueID"
+					type="button"
+					class="stack-card"
+					@click="zoomed = card"
+				>
+					<img :src="cardImage(card, app.language)" :alt="card.name" loading="lazy" decoding="async" />
+				</button>
+			</div>
 		</div>
 
 		<div v-if="zoomed" class="zoom" role="dialog" :aria-label="zoomed.name" @click="zoomed = null">
@@ -46,38 +95,59 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { UniqueCard } from "@/CardTypes";
-import { cardImage, colorGroup, ColorGroups, shortManaCost, sortByColorThenCost, useApp } from "./appContext";
+import { parseManaSymbols } from "../../ManaSymbols";
+import { cardImage, colorGroup, ColorGroups, sortByColorThenCost, useApp } from "./appContext";
 
 const props = withDefaults(defineProps<{ cards: UniqueCard[]; hint?: string }>(), { hint: "" });
 const app = useApp();
 const zoomed = ref<UniqueCard | null>(null);
 
-const Groups: Record<string, { label: string; color: string; ink: string }> = {
-	W: { label: "White", color: "#e8dfc4", ink: "#2a2418" },
-	U: { label: "Blue", color: "#3e78b5", ink: "#ffffff" },
-	B: { label: "Black", color: "#4a4148", ink: "#ffffff" },
-	R: { label: "Red", color: "#c4553b", ink: "#ffffff" },
-	G: { label: "Green", color: "#3f7d4a", ink: "#ffffff" },
+type Display = "list" | "grid" | "stacks";
+const DisplayOptions: { value: Display; label: string }[] = [
+	{ value: "list", label: "List" },
+	{ value: "grid", label: "Grid" },
+	{ value: "stacks", label: "Stacks" },
+];
+const DisplayStorageKey = "draftmancer-mobile-picks-display";
+const stored = localStorage.getItem(DisplayStorageKey);
+const display = ref<Display>(DisplayOptions.some((o) => o.value === stored) ? (stored as Display) : "list");
+watch(display, (value) => localStorage.setItem(DisplayStorageKey, value));
+
+const symbolURL = (symbol: string) => parseManaSymbols(symbol)[0]?.svg_uri;
+const manaSymbols = (card: UniqueCard) => parseManaSymbols(card.mana_cost ?? "").map((s) => s.svg_uri);
+
+const Groups: Record<string, { label: string; color: string; ink: string; symbol?: string }> = {
+	W: { label: "White", color: "#e8dfc4", ink: "#2a2418", symbol: "{W}" },
+	U: { label: "Blue", color: "#3e78b5", ink: "#ffffff", symbol: "{U}" },
+	B: { label: "Black", color: "#4a4148", ink: "#ffffff", symbol: "{B}" },
+	R: { label: "Red", color: "#c4553b", ink: "#ffffff", symbol: "{R}" },
+	G: { label: "Green", color: "#3f7d4a", ink: "#ffffff", symbol: "{G}" },
 	M: { label: "Multicolour", color: "#c9a646", ink: "#1f1a0c" },
-	C: { label: "Colourless", color: "#9aa0a6", ink: "#16181a" },
+	C: { label: "Colourless", color: "#9aa0a6", ink: "#16181a", symbol: "{C}" },
 };
 const groupStyle = (card: UniqueCard) => Groups[colorGroup(card)];
 
 const sorted = computed(() => sortByColorThenCost(props.cards));
 
 const colorCounts = computed(() =>
-	ColorGroups.map((key) => ({
-		key,
-		...Groups[key],
-		count: props.cards.filter((c) => colorGroup(c) === key).length,
-	}))
+	ColorGroups.map((key) => {
+		const group = Groups[key];
+		return {
+			key,
+			label: group.label,
+			symbol: group.symbol ? symbolURL(group.symbol) : undefined,
+			count: props.cards.filter((c) => colorGroup(c) === key).length,
+		};
+	})
 );
+
+const isLand = (card: UniqueCard) => card.type.includes("Land");
 
 // Lands are left out of the curve: it is about what you'll cast.
 const curve = computed(() => {
-	const spells = props.cards.filter((c) => !c.type.includes("Land"));
+	const spells = props.cards.filter((c) => !isLand(c));
 	const counts = [0, 1, 2, 3, 4, 5, 6].map(
 		(cost) => spells.filter((c) => (cost === 6 ? c.cmc >= 6 : Math.floor(c.cmc) === cost)).length
 	);
@@ -85,63 +155,89 @@ const curve = computed(() => {
 	return counts.map((count, cost) => ({
 		label: cost === 6 ? "6+" : String(cost),
 		count,
-		height: Math.round((count / peak) * 34) + 2,
+		height: Math.round((count / peak) * 30) + 2,
 	}));
+});
+
+// One column per mana value that has cards, lands last.
+const stacks = computed(() => {
+	const columns: { label: string; cards: UniqueCard[] }[] = [];
+	for (let cost = 0; cost <= 6; cost++) {
+		const cards = sorted.value.filter((c) => !isLand(c) && (cost === 6 ? c.cmc >= 6 : Math.floor(c.cmc) === cost));
+		if (cards.length) columns.push({ label: `${cost === 6 ? "6+" : cost} mana`, cards });
+	}
+	const lands = sorted.value.filter(isLand);
+	if (lands.length) columns.push({ label: "Lands", cards: lands });
+	return columns;
 });
 </script>
 
 <style scoped>
 .picks {
-	padding: 14px 16px 24px;
+	padding: 12px 14px 24px;
 }
 
 .picks-head {
 	display: flex;
 	justify-content: space-between;
 	align-items: baseline;
+	gap: 12px;
 }
 
-.picks-head h2 {
-	margin: 0;
-	font-size: 1.05rem;
-	color: var(--strong);
-}
-
-.hint {
-	font-size: 0.75rem;
+.count {
+	margin-left: 4px;
+	font-size: 0.9rem;
+	font-weight: 400;
+	font-variant: normal;
 	color: var(--muted);
 }
 
+.hint {
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+
+.summary {
+	margin-top: 8px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--rule);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
 .color-counts {
-	margin-top: 12px;
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 6px;
+	display: flex;
+	justify-content: space-between;
 }
 
 .color-count {
-	padding: 6px 0;
-	border-radius: 8px;
-	background: var(--raised);
-	text-align: center;
-	font-weight: 800;
-	color: #eee;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--strong);
 }
 
-.color-count i {
-	display: block;
-	width: 14px;
-	height: 14px;
-	margin: 0 auto 4px;
-	border-radius: 7px;
+.color-count.none {
+	opacity: 0.35;
+}
+
+.mana-symbol {
+	width: 16px;
+	height: 16px;
+}
+
+.gold {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #c9a646;
 }
 
 .curve {
-	margin-top: 12px;
-	height: 64px;
-	padding: 8px 10px;
-	border-radius: 8px;
-	background: var(--raised);
+	height: 62px;
 	display: flex;
 	align-items: flex-end;
 	gap: 6px;
@@ -152,22 +248,59 @@ const curve = computed(() => {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 3px;
-	font-size: 0.65rem;
+	gap: 2px;
+	font-size: 0.75rem;
 	color: var(--muted);
+}
+
+.curve-count {
+	font-size: 0.7rem;
+	min-height: 0.9em;
+	color: var(--text);
 }
 
 .curve-bar b {
 	width: 100%;
-	border-radius: 3px;
-	background: #5b8fd6;
+	background: var(--link);
 }
 
+.views {
+	margin: 12px 0;
+	display: flex;
+}
+
+.views .btn {
+	flex: 1;
+	border-radius: 0;
+}
+
+.views .btn + .btn {
+	border-left: 0;
+}
+
+.views .btn:first-child {
+	border-radius: 4px 0 0 4px;
+}
+
+.views .btn:last-child {
+	border-radius: 0 4px 4px 0;
+}
+
+.views .btn.on {
+	background: #383838;
+}
+
+.empty {
+	padding: 24px 0;
+	text-align: center;
+	color: var(--muted);
+}
+
+/* List */
 .pick-list {
-	margin-top: 14px;
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
+	gap: 4px;
 }
 
 .pick-row {
@@ -175,22 +308,72 @@ const curve = computed(() => {
 	justify-content: space-between;
 	align-items: center;
 	gap: 10px;
-	min-height: 44px;
-	padding: 0 12px;
-	border-radius: 8px;
+	min-height: 40px;
+	padding: 0 10px;
+	border-radius: 4px;
 	font-weight: 700;
 	text-align: left;
 }
 
-.cost {
-	letter-spacing: 1px;
+.name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.empty {
-	padding: 24px 0;
-	text-align: center;
-	color: #8f8f8f;
+.cost {
+	flex: none;
+	display: flex;
+	gap: 1px;
+}
+
+/* Grid */
+.pick-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.grid-card img,
+.stack-card img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 488 / 680;
+	border-radius: 4.75% / 3.5%;
+	background: #151515;
+}
+
+/* Stacks: each card shows its title bar; the last one shows whole */
+.stacks {
+	display: flex;
+	gap: 8px;
+	overflow-x: auto;
+	margin: 0 -14px;
+	padding: 0 14px 8px;
+}
+
+.stack {
+	flex: none;
+	width: 112px;
+	display: flex;
+	flex-direction: column;
+}
+
+.stack-head {
+	padding-bottom: 4px;
+	font-weight: 700;
+	font-variant: small-caps;
+	color: var(--text);
+}
+
+.stack-card {
+	display: block;
+	width: 100%;
+}
+
+.stack-card + .stack-card {
+	margin-top: -116%; /* leaves the top of the card above, with its name, visible */
 }
 
 .zoom {
@@ -201,7 +384,7 @@ const curve = computed(() => {
 	align-items: center;
 	justify-content: center;
 	padding: 20px;
-	background: rgba(0, 0, 0, 0.8);
+	background: rgba(0, 0, 0, 0.85);
 }
 
 .zoom img {

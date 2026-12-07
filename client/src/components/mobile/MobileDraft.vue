@@ -35,8 +35,7 @@
 				>
 					<div class="card-fallback">{{ card.name }}</div>
 					<img :src="cardImage(card, app.language)" :alt="card.name" decoding="async" draggable="false" />
-					<span v-if="isSelected(card)" class="tag pick-tag">✓ Selected</span>
-					<span v-else-if="isBurning(card)" class="tag burn-tag">Burn</span>
+					<span v-if="isBurning(card)" class="burn-tag">Burn</span>
 				</div>
 			</div>
 			<label class="zoom-row">
@@ -52,12 +51,12 @@
 				<span class="zoom-icon grid-icon" aria-hidden="true"></span>
 			</label>
 			<div class="order-row">
-				<button type="button" class="soft" :disabled="!centerCard" @click="sendTo('front')">« To front</button>
+				<button type="button" class="btn" :disabled="!centerCard" @click="sendTo('front')">To front</button>
 				<span class="position">{{ packCards.length ? center + 1 : 0 }} / {{ packCards.length }}</span>
-				<button v-if="needsBurn" type="button" class="soft burn" :disabled="!centerCard" @click="toggleBurn">
+				<button v-if="needsBurn" type="button" class="btn stop" :disabled="!centerCard" @click="toggleBurn">
 					Burn
 				</button>
-				<button type="button" class="soft" :disabled="!centerCard" @click="sendTo('back')">To back »</button>
+				<button type="button" class="btn" :disabled="!centerCard" @click="sendTo('back')">To back</button>
 			</div>
 		</section>
 
@@ -69,22 +68,27 @@
 
 	<footer class="thumb">
 		<div class="tabs">
-			<button type="button" class="tab" :class="{ on: !showingPicks }" @click="showPack">
-				Pack {{ packCards.length }}
+			<button type="button" class="btn tab" :class="{ on: !showingPicks }" @click="showPack">
+				<span>Pack</span>
+				<span class="tab-count">{{ packCards.length }}</span>
 			</button>
 			<button
 				type="button"
-				class="tab"
+				class="btn tab"
 				:class="{ on: showingPicks }"
 				@pointerdown="onPicksDown"
 				@pointerup="onPicksUp"
 				@pointercancel="onPicksUp"
 				@contextmenu.prevent
 			>
-				Picks {{ picks.length }}
+				<span>Picks</span>
+				<span class="tab-count">{{ picks.length }}</span>
 			</button>
 		</div>
-		<button type="button" class="pick-button" :class="{ ready: pickReady }" @click="pick">{{ pickLabel }}</button>
+		<button type="button" class="btn big confirm pick-button" :class="{ idle: !pickReady }" @click="pick">
+			<span>{{ pickLabel.action }}</span>
+			<span v-if="pickLabel.card" class="pick-card">{{ pickLabel.card }}</span>
+		</button>
 	</footer>
 </template>
 
@@ -208,6 +212,8 @@ function layout(index: number) {
 		};
 	}
 	// Carousel: neighbours tilt, shrink and fall away to the sides; less so when zoomed out.
+	// The middle card is centred in the space it has (never above its resting place).
+	const middleY = Math.max(0, box.value.height / 2 - (CardTop + (cardWidth * CardRatio) / 2));
 	const t = zoom.value === 1 ? 0.75 : 0;
 	const d = Math.abs(offset);
 	const near = lerp(0.57, 1.04, t); // first neighbour, in card widths
@@ -215,7 +221,7 @@ function layout(index: number) {
 	const shrink = lerp(0.2, 0.02, t);
 	return {
 		x: Math.sign(offset) * (d <= 1 ? d * near : near + (d - 1) * far) * k * cardWidth,
-		y: d * d * lerp(16, 0, t),
+		y: middleY + d * d * lerp(16, 0, t),
 		scale: k * Math.max(0.3, d <= 1 ? 1 - shrink * d : 1 - shrink - lerp(0.07, 0.01, t) * (d - 1)),
 		rotate: offset * lerp(7, 0, t),
 		opacity: Math.max(0, Math.min(1 - d * lerp(0.16, 0.03, t), lerp(4, 9, t) - d)),
@@ -226,9 +232,10 @@ function layout(index: number) {
 // Only transform and opacity change, so moving the carousel never triggers layout.
 function cardStyle(index: number) {
 	const { x, y, scale, rotate, opacity, depth } = layout(index);
-	const lift = !gridView.value && isSelected(packCards.value[index]) ? 14 * scale : 0;
+	const selected = isSelected(packCards.value[index]);
+	const lift = !gridView.value && selected ? 14 * scale : 0;
 	return {
-		transform: `translate(${x}px, ${y - lift}px) rotate(${rotate}deg) scale(${scale})`,
+		transform: `translate(${x}px, ${y - lift}px) rotate(${rotate}deg) scale(${selected ? scale * 1.04 : scale})`,
 		opacity,
 		zIndex: 100 - Math.round(depth * 10),
 	};
@@ -265,14 +272,16 @@ function toggleBurn() {
 const picking = computed(() => app.gameState === app.GameState.Picking && packCards.value.length > 0);
 const missingPicks = computed(() => app.cardsToPick - app.selectedCards.length);
 const pickReady = computed(() => picking.value && missingPicks.value === 0 && !app.pickInFlight);
-const pickLabel = computed(() => {
-	if (!picking.value) return "Waiting…";
-	if (missingPicks.value > 0) return app.cardsToPick === 1 ? "Tap a card" : `Select ${missingPicks.value} more`;
+// The action on the first line; the card's name, which can be long, on its own line below.
+const pickLabel = computed((): { action: string; card?: string } => {
+	if (!picking.value) return { action: "Waiting" };
+	if (missingPicks.value > 0)
+		return { action: app.cardsToPick === 1 ? "Tap a card" : `Select ${missingPicks.value} more` };
 	if (app.cardsToPick === 1) {
 		const card = booster.value.find((c) => c.uniqueID === app.selectedCards[0]);
-		return `Pick ${card?.name ?? ""}`;
+		return { action: "Pick", card: card?.name };
 	}
-	return `Pick ${app.cardsToPick} cards`;
+	return { action: `Pick ${app.cardsToPick} cards` };
 });
 
 function pick() {
@@ -454,7 +463,7 @@ const picks = computed(() => [...app.deck, ...app.sideboard]);
 
 const statusMessage = computed(() => {
 	if (app.gameState === app.GameState.Reviewing) return "Review phase: look over your picks.";
-	if (waiting.value) return "Waiting for the next pack…";
+	if (waiting.value) return "Waiting for the next pack";
 	return "";
 });
 
@@ -469,9 +478,7 @@ const passingLabel = computed(() => {
 			: app.passingOrder === PassingOrder.Right
 				? "passing right"
 				: "";
-	return waitingPacks > 0
-		? `${direction} · ${waitingPacks} ${waitingPacks === 1 ? "pack" : "packs"} queued`
-		: direction;
+	return waitingPacks > 0 ? `${direction} · ${waitingPacks} queued` : direction;
 });
 
 // The server sends the seconds left once a second; the bar eases between ticks with a 1 s CSS transition.
@@ -489,45 +496,56 @@ watch(
 	() => (timerLength.value = Math.max(1, app.pickTimer))
 );
 const timerFraction = computed(() => Math.max(0, (app.pickTimer - 1) / timerLength.value));
-const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTimer <= 10 ? "#e0a100" : "#6fbf73"));
+// The desktop timer's blue, turning amber then red in the last seconds.
+const timerColor = computed(() => (app.pickTimer <= 5 ? "#d9534f" : app.pickTimer <= 10 ? "#e0a100" : "#518ae6"));
 </script>
 
 <style scoped>
 .draft-head {
-	padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+	padding: calc(8px + env(safe-area-inset-top)) 14px 0;
 	background: var(--panel);
+	border-bottom: 1px solid var(--rule);
 }
 
 .head-row {
 	display: flex;
 	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	min-height: 28px;
+	gap: 10px;
+	min-height: 30px;
 }
 
 .where {
+	flex: none;
 	font-weight: 700;
+	font-variant: small-caps;
+	font-size: 1.15rem;
 	color: var(--strong);
 }
 
+/* The least important line gives way first on narrow screens. */
 .passing {
-	font-size: 0.75rem;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.8rem;
 	color: var(--muted);
 }
 
 .seconds {
+	flex: none;
+	margin-left: auto;
 	font-size: 1.4rem;
-	font-weight: 800;
+	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
 
+/* Like the desktop's line timer: a thin bar along the bottom edge of the header. */
 .timer-track {
-	margin-top: 8px;
-	height: 8px;
-	border-radius: 4px;
-	background: var(--line);
-	overflow: hidden;
+	margin: 6px -14px 0;
+	height: 5px;
+	background: var(--rule);
 }
 
 .timer-fill {
@@ -574,7 +592,7 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 	margin-left: calc(var(--card-w) / -2);
 	border-radius: 4.75% / 3.5%;
 	background: #151515;
-	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 	transition:
 		transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
 		opacity 150ms;
@@ -582,7 +600,7 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 	pointer-events: none;
 }
 
-/* While a finger, the coasting animation or the zoom slider moves the cards, they follow it exactly. */
+/* While a finger or the coasting animation moves the cards, they follow it exactly. */
 .deck.live .card {
 	transition: none;
 }
@@ -601,102 +619,58 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 	color: var(--muted);
 }
 
+/* Outlines are drawn before the card is scaled down, so they are thickened to keep their size when zoomed out. */
 .deck.grid .card.current:not(.selected):not(.burning) {
-	box-shadow: 0 0 0 calc(3px / var(--k, 1)) #fff;
+	box-shadow: 0 0 0 calc(2px / var(--k, 1)) var(--text);
 }
 
-/* Rings are drawn before the card is scaled down, so they are thickened to stay visible when zoomed out. */
+/* The desktop's selection mark: a green glow, made a little stronger to read at arm's length. */
 .card.selected {
 	box-shadow:
-		0 0 0 calc(5px / var(--k, 1)) var(--green),
-		0 0 28px 6px rgba(47, 179, 68, 0.45),
-		0 16px 34px rgba(0, 0, 0, 0.6);
+		0 0 calc(4px / var(--k, 1)) calc(3px / var(--k, 1)) var(--green),
+		0 0 calc(22px / var(--k, 1)) calc(6px / var(--k, 1)) rgba(3, 139, 6, 0.7);
 }
 
 .card.burning {
-	box-shadow: 0 0 0 calc(5px / var(--k, 1)) var(--red);
+	box-shadow: 0 0 calc(4px / var(--k, 1)) calc(3px / var(--k, 1)) var(--red);
 }
 
 .card.burning img {
 	filter: grayscale(0.7) brightness(0.7);
 }
 
-.tag {
-	position: absolute;
-	top: -12px;
-	left: 50%;
-	transform: translateX(-50%);
-	padding: 4px 10px;
-	border-radius: 11px;
-	color: #fff;
-	font-size: 0.75rem;
-	font-weight: 800;
-	letter-spacing: 0.5px;
-	text-transform: uppercase;
-	white-space: nowrap;
-}
-
-.pick-tag {
-	background: var(--green);
-}
-
 .burn-tag {
-	background: var(--red);
-}
-
-.order-row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 6px 12px 8px;
-}
-
-.soft {
-	flex: 1;
-	height: 44px;
-	border-radius: 10px;
-	background: var(--raised);
+	position: absolute;
+	top: 40%;
+	left: 50%;
+	transform: translateX(-50%) rotate(-12deg);
+	padding: 4px 12px;
+	border: 2px solid #fff;
+	border-radius: 4px;
+	background: darkred;
+	color: #fff;
+	font-size: 1.1rem;
 	font-weight: 700;
-}
-
-.soft:active {
-	background: var(--line);
-}
-
-.soft:disabled {
-	opacity: 0.4;
-}
-
-.soft.burn {
-	flex: 0.7;
-	color: var(--red);
-}
-
-.position {
-	width: 64px;
-	text-align: center;
-	font-size: 0.85rem;
-	color: #bbb;
-	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.1rem;
+	text-transform: uppercase;
 }
 
 .zoom-row {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	margin: 0;
-	padding: 0 20px;
+	padding: 0 18px;
 }
 
 .zoom-row input {
 	flex: 1;
 	height: 36px;
-	accent-color: var(--green);
+	accent-color: var(--blue);
 }
 
 .zoom-icon {
 	flex: none;
-	border-radius: 2px;
+	border-radius: 1px;
 	background: var(--muted);
 }
 
@@ -715,6 +689,30 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 		8px 10px var(--muted);
 }
 
+.order-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 12px 10px;
+}
+
+.order-row .btn {
+	flex: 1;
+}
+
+.order-row .btn.stop {
+	flex: 0.7;
+}
+
+.position {
+	flex: none;
+	width: 56px;
+	text-align: center;
+	font-size: 0.9rem;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
 .picks-view {
 	overflow-y: auto;
 	background: var(--bg);
@@ -722,9 +720,8 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 
 .status {
 	margin: 12px 16px 0;
-	padding: 10px 12px;
-	border-radius: 10px;
-	background: var(--raised);
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--rule);
 	color: var(--amber);
 	font-weight: 700;
 }
@@ -734,51 +731,66 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#ff5a4f" : app.pickTime
 	flex-direction: row;
 	align-items: center;
 	gap: 10px;
-	padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+	padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
 	background: var(--panel);
+	border-top: 1px solid var(--rule);
 }
 
+/* Pack and Picks read as one switch: two joined buttons, the current one pressed in. */
 .tabs {
 	flex: 1;
+	min-width: 0;
 	display: flex;
-	gap: 4px;
-	padding: 4px;
-	border-radius: 12px;
-	background: #1b1b1b;
 }
 
 .tab {
 	flex: 1;
-	height: 48px;
-	border-radius: 9px;
-	background: transparent;
-	color: var(--muted);
-	font-weight: 700;
-	white-space: nowrap;
+	height: 54px;
+	padding: 0 4px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	line-height: 1.2;
 	user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 }
 
-.tab.on {
-	background: var(--line);
-	color: #fff;
+.tab:first-child {
+	border-radius: 4px 0 0 4px;
+}
+
+.tab:last-child {
+	border-left: 0;
+	border-radius: 0 4px 4px 0;
+}
+
+.tabs .tab.on {
+	background: #383838;
+}
+
+.tab-count {
+	font-size: 12px;
+	letter-spacing: 0;
+	color: var(--muted);
 }
 
 .pick-button {
-	flex: 1.15;
-	min-width: 0;
-	height: 56px;
-	padding: 0 10px;
-	border-radius: 12px;
-	background: var(--line);
-	color: #8f8f8f;
-	font-weight: 800;
-	line-height: 1.15;
+	flex: 1.25;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	line-height: 1.2;
 }
 
-.pick-button.ready {
-	background: var(--green);
-	color: #fff;
+.pick-card {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	letter-spacing: 0.02rem;
+	text-transform: none;
 }
 </style>

@@ -1,12 +1,14 @@
 <template>
 	<div class="mobile-app">
-		<div v-if="!app.socketConnected" class="connection-banner" role="status">Reconnecting to the server…</div>
+		<div v-if="!app.socketConnected" class="connection-banner" role="status">Reconnecting to the server</div>
 		<MobileDraft v-if="screen === 'draft'" />
 		<MobileDraftDone v-else-if="screen === 'done'" @lobby="showLobbyAfterDraft = true" />
 		<section v-else-if="screen === 'unsupported'" class="unsupported">
 			<h1>Not on phones yet</h1>
 			<p>This game mode only has the desktop layout for now. It works on a phone too, just smaller.</p>
-			<button type="button" class="primary" @click="app.setLayout('desktop')">Use the desktop layout</button>
+			<button type="button" class="btn big confirm" @click="app.setLayout('desktop')">
+				Use the desktop layout
+			</button>
 		</section>
 		<MobileLobby v-else />
 	</div>
@@ -46,18 +48,22 @@ watch(
 </script>
 
 <style scoped>
+/* Colours, buttons and headings follow the desktop layout (css/app.css), sized up for thumbs. */
 .mobile-app {
 	--bg: #202020;
 	--panel: #282828;
-	--raised: #2c2c2c;
-	--line: #3a3a3a;
-	--text: #dddddd;
-	--strong: #f2f2f2;
-	--muted: #a8a8a8;
-	--green: #2fb344;
+	--raised: #333;
+	--control: #444;
+	--rule: #383838;
+	--line: #888;
+	--text: #ddd;
+	--strong: #fff;
+	--muted: #aaa;
+	--blue: #3085d6;
+	--link: #518ae6;
+	--green: rgb(3, 139, 6);
 	--amber: #e0a100;
-	--red: #ff5a4f;
-	--blue: #3e78b5;
+	--red: #d9534f;
 
 	position: fixed;
 	inset: 0;
@@ -72,30 +78,102 @@ watch(
 
 /* Undo the desktop layout's global footer and label rules (css/app.css, css/style.css).
    Footers here also set flex-direction themselves: app.css turns footers into columns below 600px. */
-.mobile-app :deep(footer) {
+:where(.mobile-app) :deep(footer) {
 	margin: 0;
 	justify-content: normal;
 }
 
-.mobile-app :deep(label) {
+:where(.mobile-app) :deep(label) {
 	margin: 0;
 }
 
-.mobile-app :deep(button) {
+:where(.mobile-app) :deep(button) {
 	font: inherit;
 	border: 0;
 	color: inherit;
+	background: none;
+	padding: 0;
 	cursor: pointer;
 	touch-action: manipulation;
 }
 
-.mobile-app :deep(.primary) {
-	height: 56px;
-	border-radius: 12px;
+/* The desktop button: square-ish, hairline border, a slight bevel, small tracked capitals. */
+:where(.mobile-app) :deep(.btn) {
+	min-width: 0;
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: var(--control);
+	color: var(--text);
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.1rem;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	box-shadow:
+		inset 2px 2px 8px -3px #888,
+		inset -2px -2px 8px -3px #000;
+}
+
+:where(.mobile-app) :deep(.btn:active:not(:disabled)),
+:where(.mobile-app) :deep(.btn.on) {
+	color: var(--strong);
+	border-color: #bbb;
+	box-shadow:
+		inset 2px 2px 8px -3px #000,
+		inset -2px -2px 8px -3px #888;
+}
+
+:where(.mobile-app) :deep(.btn:active:not(:disabled)) {
+	transform: translateY(1px);
+}
+
+:where(.mobile-app) :deep(.btn:disabled) {
+	color: #666;
+}
+
+:where(.mobile-app) :deep(.btn.big) {
+	height: 54px;
+	font-size: 15px;
+}
+
+:where(.mobile-app) :deep(.btn.confirm) {
 	background: var(--blue);
-	color: #fff;
-	font-weight: 800;
-	font-size: 1.05rem;
+	color: var(--strong);
+	text-shadow: 0 0 2px #000;
+}
+
+:where(.mobile-app) :deep(.btn.confirm.idle) {
+	background: rgb(0, 36, 83);
+	color: rgb(139, 139, 139);
+	text-shadow: none;
+}
+
+:where(.mobile-app) :deep(.btn.stop) {
+	background: darkred;
+}
+
+/* Section titles: small capitals, no box, as on the desktop. */
+:where(.mobile-app) :deep(.section-title) {
+	margin: 0;
+	font-size: 1.3rem;
+	font-weight: 700;
+	font-variant: small-caps;
+	color: var(--text);
+}
+
+:where(.mobile-app) :deep(.field) {
+	height: 44px;
+	padding: 0 10px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: #555;
+	color: var(--text);
+	font: inherit;
+	font-size: 16px; /* 16px stops iOS from zooming in on focus */
 }
 
 .connection-banner {
@@ -116,7 +194,8 @@ watch(
 .unsupported h1 {
 	margin: 0;
 	font-size: 1.6rem;
-	color: var(--strong);
+	font-variant: small-caps;
+	color: var(--text);
 }
 
 .unsupported p {

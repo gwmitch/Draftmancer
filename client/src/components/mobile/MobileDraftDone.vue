@@ -1,6 +1,6 @@
 <template>
 	<header class="done-head">
-		<h1>Draft finished</h1>
+		<h1 class="section-title">Draft finished</h1>
 		<p>{{ app.deck.length }} in your deck · {{ app.sideboard.length }} in the sideboard</p>
 	</header>
 	<main class="done-body">
@@ -11,8 +11,10 @@
 		</div>
 	</main>
 	<footer class="done-foot">
-		<button type="button" class="soft" @click="emit('lobby')">Lobby</button>
-		<button type="button" class="primary" @click="copyForArena">{{ copied ? "Copied" : "Copy for Arena" }}</button>
+		<button type="button" class="btn big" @click="emit('lobby')">Lobby</button>
+		<button type="button" class="btn big confirm" @click="copyForArena">
+			{{ copied ? "Copied" : "Copy for Arena" }}
+		</button>
 	</footer>
 </template>
 
@@ -53,18 +55,17 @@ async function copyForArena() {
 
 <style scoped>
 .done-head {
-	padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
+	padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
 	background: var(--panel);
+	border-bottom: 1px solid var(--rule);
 }
 
 .done-head h1 {
-	margin: 0;
-	font-size: 1.4rem;
-	color: var(--strong);
+	font-size: 1.5rem;
 }
 
 .done-head p {
-	margin: 4px 0 0;
+	margin: 2px 0 0;
 	color: var(--muted);
 }
 
@@ -78,17 +79,17 @@ async function copyForArena() {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	padding: 0 16px 20px;
+	padding: 0 14px 20px;
 	color: var(--muted);
 }
 
 .export textarea {
 	height: 180px;
-	padding: 10px;
-	border-radius: 8px;
+	padding: 8px;
 	border: 1px solid var(--line);
-	background: var(--raised);
-	color: var(--strong);
+	border-radius: 4px;
+	background: #555;
+	color: var(--text);
 	font-size: 14px;
 }
 
@@ -97,19 +98,16 @@ async function copyForArena() {
 	flex-direction: row;
 	align-items: center;
 	gap: 10px;
-	padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+	padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
 	background: var(--panel);
+	border-top: 1px solid var(--rule);
 }
 
-.soft {
+.done-foot .btn {
 	flex: 1;
-	height: 56px;
-	border-radius: 12px;
-	background: var(--line);
-	font-weight: 700;
 }
 
-.primary {
+.done-foot .confirm {
 	flex: 1.5;
 }
 </style>

@@ -1,15 +1,15 @@
 <template>
 	<header class="lobby-head">
-		<div>
-			<div class="label">Session</div>
-			<div class="session-id">{{ app.sessionID }}</div>
+		<div class="session">
+			<span class="session-label">Session</span>
+			<span class="session-id">{{ app.sessionID }}</span>
 		</div>
-		<button type="button" class="soft" @click="share">Share link</button>
+		<button type="button" class="btn" @click="share">Share link</button>
 	</header>
 
 	<main class="lobby-body">
-		<section class="block">
-			<label class="label" for="mobile-user-name">Your name</label>
+		<section>
+			<label class="section-title" for="mobile-user-name">Your name</label>
 			<input
 				id="mobile-user-name"
 				class="field"
@@ -20,43 +20,46 @@
 			/>
 		</section>
 
-		<section class="block">
-			<div class="label row">
-				<span>Players · {{ app.sessionUsers.length }}{{ app.bots > 0 ? ` + ${app.bots} bots` : "" }}</span>
-			</div>
-			<div v-for="user in app.sessionUsers" :key="user.userID" class="list-row">
-				<span class="strong">{{ user.userName }}</span>
-				<span class="muted">{{ user.userID === app.sessionOwner ? "host" : "" }}</span>
+		<section>
+			<h2 class="section-title">
+				Players
+				<span class="count">{{ app.sessionUsers.length }}{{ app.bots > 0 ? ` + ${app.bots} bots` : "" }}</span>
+			</h2>
+			<div v-for="user in app.sessionUsers" :key="user.userID" class="row">
+				<span class="player">{{ user.userName }}</span>
+				<span v-if="user.userID === app.sessionOwner" class="muted">Host</span>
 			</div>
 		</section>
 
-		<section class="block">
-			<div class="label row">
-				<span>Draft</span>
-				<span>{{ isHost ? "you host" : "set by the host" }}</span>
-			</div>
-			<label class="list-row">
-				<span class="muted">Cards</span>
-				<span v-if="app.useCustomCardList" class="strong">{{ app.customCardList?.name ?? "Custom list" }}</span>
-				<select v-else class="inline-select" :disabled="!isHost" :value="currentSet" @change="setSet">
+		<section>
+			<h2 class="section-title">
+				Draft
+				<span class="count">{{ isHost ? "You host" : "Set by the host" }}</span>
+			</h2>
+			<label class="row">
+				<span>Cards</span>
+				<span v-if="app.useCustomCardList" class="value">{{ app.customCardList?.name ?? "Custom list" }}</span>
+				<select v-else class="field setting" :disabled="!isHost" :value="currentSet" @change="setSet">
 					<option value="">All cards</option>
 					<option v-for="set in sets" :key="set.code" :value="set.code">{{ set.fullName }}</option>
 				</select>
 			</label>
-			<div class="list-row">
-				<span class="muted">Bots</span>
+			<div class="row">
+				<span>Bots</span>
 				<span class="stepper">
 					<button
 						type="button"
+						class="btn"
 						:disabled="!isHost || app.bots <= 0"
 						aria-label="One bot fewer"
 						@click="app.bots--"
 					>
 						−
 					</button>
-					<span class="strong">{{ app.bots }}</span>
+					<span class="value">{{ app.bots }}</span>
 					<button
 						type="button"
+						class="btn"
 						:disabled="!isHost || app.bots >= 7"
 						aria-label="One bot more"
 						@click="app.bots++"
@@ -65,10 +68,10 @@
 					</button>
 				</span>
 			</div>
-			<label class="list-row">
-				<span class="muted">Pick timer</span>
+			<label class="row">
+				<span>Pick timer</span>
 				<select
-					class="inline-select"
+					class="field setting"
 					:disabled="!isHost"
 					:value="app.maxTimer"
 					@change="app.maxTimer = Number(($event.target as HTMLSelectElement).value)"
@@ -79,8 +82,8 @@
 			<p class="note">Other settings and game modes are in the desktop layout.</p>
 		</section>
 
-		<section class="block">
-			<label class="label" for="mobile-join">Join another session</label>
+		<section>
+			<label class="section-title" for="mobile-join">Join another session</label>
 			<form class="join" @submit.prevent="join">
 				<input
 					id="mobile-join"
@@ -90,15 +93,15 @@
 					autocomplete="off"
 					placeholder="Session code"
 				/>
-				<button type="submit" class="soft" :disabled="!joinCode">Join</button>
+				<button type="submit" class="btn" :disabled="!joinCode">Join</button>
 			</form>
 		</section>
 
-		<button type="button" class="text-button" @click="app.setLayout('desktop')">Use the desktop layout</button>
+		<button type="button" class="link" @click="app.setLayout('desktop')">Use the desktop layout</button>
 	</main>
 
 	<footer class="lobby-foot">
-		<button v-if="isHost" type="button" class="start" @click="app.startDraft()">Start draft</button>
+		<button v-if="isHost" type="button" class="btn big confirm" @click="app.startDraft()">Start draft</button>
 		<p v-else class="muted center">Waiting for the host to start the draft</p>
 	</footer>
 </template>
@@ -165,72 +168,77 @@ async function share() {
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+	padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
 	background: var(--panel);
+	border-bottom: 1px solid var(--rule);
+}
+
+.session {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.session-label {
+	font-variant: small-caps;
+	color: var(--muted);
 }
 
 .session-id {
-	font-size: 1.35rem;
-	font-weight: 800;
+	font-size: 1.3rem;
+	font-weight: 700;
 	color: var(--strong);
-	letter-spacing: 1px;
-	word-break: break-all;
+	overflow-wrap: anywhere;
 }
 
 .lobby-body {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	padding: 16px;
+	padding: 14px 16px 20px;
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 22px;
 }
 
-.block {
+section {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 6px;
 }
 
-.label {
-	font-size: 0.75rem;
-	font-weight: 700;
-	letter-spacing: 0.5px;
-	text-transform: uppercase;
+.section-title {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.count {
+	font-size: 0.9rem;
+	font-weight: 400;
+	font-variant: normal;
 	color: var(--muted);
 }
 
+/* Rows are separated by rules, not boxed. */
 .row {
-	display: flex;
-	justify-content: space-between;
-}
-
-.field {
-	height: 50px;
-	padding: 0 14px;
-	border-radius: 10px;
-	border: 1px solid var(--line);
-	background: var(--raised);
-	color: var(--strong);
-	font: inherit;
-	font-size: 16px; /* 16px stops iOS from zooming in on focus */
-}
-
-.list-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	min-height: 48px;
-	padding: 4px 6px 4px 14px;
-	border-radius: 10px;
-	background: var(--raised);
+	min-height: 52px;
+	border-bottom: 1px solid var(--rule);
 }
 
-.strong {
+.player,
+.value {
+	min-width: 0;
 	font-weight: 700;
 	color: var(--strong);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .muted {
@@ -241,53 +249,44 @@ async function share() {
 	text-align: center;
 }
 
-.inline-select {
-	max-width: 62%;
-	height: 40px;
-	padding: 0 8px;
-	border-radius: 8px;
-	border: 0;
-	background: var(--line);
-	color: var(--strong);
-	font: inherit;
-	font-weight: 700;
-	font-size: 16px;
-	text-align: right;
+.setting {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 70%;
+	text-overflow: ellipsis;
+}
+
+.setting:disabled {
+	opacity: 0.6;
 }
 
 .stepper {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 }
 
-.stepper button {
-	width: 44px;
-	height: 40px;
-	border-radius: 8px;
-	background: var(--line);
+.stepper .btn {
+	width: 48px;
+	padding: 0;
 	font-size: 1.3rem;
-	font-weight: 700;
+	letter-spacing: 0;
 }
 
-.stepper .strong {
+.stepper .value {
 	width: 24px;
 	text-align: center;
 }
 
-button:disabled {
-	opacity: 0.4;
-}
-
 .note {
-	margin: 0;
-	font-size: 0.8rem;
-	color: #8f8f8f;
+	margin: 4px 0 0;
+	font-size: 0.85rem;
+	color: var(--muted);
 }
 
 .join {
 	display: flex;
-	gap: 10px;
+	gap: 8px;
 }
 
 .join .field {
@@ -295,37 +294,25 @@ button:disabled {
 	min-width: 0;
 }
 
-.soft {
-	min-width: 96px;
-	height: 48px;
-	padding: 0 16px;
-	border-radius: 10px;
-	background: var(--line);
-	font-weight: 700;
+.join .btn {
+	width: 96px;
 }
 
-.text-button {
+.link {
 	align-self: center;
 	padding: 12px;
-	background: none;
-	color: var(--muted);
-	text-decoration: underline;
+	color: var(--link);
 }
 
 .lobby-foot {
-	padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+	padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
 	background: var(--panel);
+	border-top: 1px solid var(--rule);
 	display: flex;
 	flex-direction: column;
 }
 
-.start {
+.lobby-foot .btn {
 	width: 100%;
-	height: 58px;
-	border-radius: 12px;
-	background: var(--green);
-	color: #fff;
-	font-size: 1.1rem;
-	font-weight: 800;
 }
 </style>
