@@ -19,13 +19,14 @@
 			<div
 				ref="deckEl"
 				class="deck"
-				:class="{ live: dragging || moving, grid: gridView }"
+				:class="{ live: dragging || moving, grid: gridView, waiting }"
 				:style="{ '--k': cardScale }"
 				@pointerdown="onDeckDown"
 				@pointermove="onDeckMove"
 				@pointerup="onDeckUp"
 				@pointercancel="onDeckCancel"
 			>
+				<p v-if="waiting && !reviewing" class="pack-waiting">Waiting for the next pack</p>
 				<div
 					v-for="(card, index) in packCards"
 					:key="card.uniqueID"
@@ -429,8 +430,11 @@ const view = ref<"pack" | "picks">("pack");
 const peeking = ref(false);
 let peekTimer: ReturnType<typeof setTimeout> | null = null;
 
+// Between packs the pack view stays put and says so: with bots the next pack often arrives within
+// a fraction of a second, and switching views for that would flash the picks on screen.
 const waiting = computed(() => app.gameState !== app.GameState.Picking || packCards.value.length === 0);
-const showingPicks = computed(() => view.value === "picks" || peeking.value || waiting.value);
+const reviewing = computed(() => app.gameState === app.GameState.Reviewing);
+const showingPicks = computed(() => view.value === "picks" || peeking.value || reviewing.value);
 
 function showPack() {
 	view.value = "pack";
@@ -461,11 +465,7 @@ watch(
 
 const picks = computed(() => [...app.deck, ...app.sideboard]);
 
-const statusMessage = computed(() => {
-	if (app.gameState === app.GameState.Reviewing) return "Review phase: look over your picks.";
-	if (waiting.value) return "Waiting for the next pack";
-	return "";
-});
+const statusMessage = computed(() => (reviewing.value ? "Review phase: look over your picks." : ""));
 
 // ---- Header: where we are and the countdown ----------------------------------------------------------------
 const packNumber = computed(() => (app.draftState?.boosterNumber ?? 0) + 1);
@@ -653,6 +653,23 @@ const timerColor = computed(() => (app.pickTimer <= 5 ? "#d9534f" : app.pickTime
 	font-weight: 700;
 	letter-spacing: 0.1rem;
 	text-transform: uppercase;
+}
+
+/* A pack you already picked from may linger until the next one arrives; it is not yours to pick from. */
+.deck.waiting .card {
+	visibility: hidden;
+}
+
+.pack-waiting {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--muted);
+	font-variant: small-caps;
+	font-size: 1.2rem;
 }
 
 .zoom-row {
