@@ -15,7 +15,6 @@ export const PhoneScreenQuery = window.matchMedia("(max-width: 700px) and (point
 export async function askToUsePhoneLayout(): Promise<boolean | null> {
 	const result = await Alert.fire({
 		title: "Use the phone layout?",
-		text: "It is made for drafting on a phone: one card at a time, a big Pick button and the timer always in view. You can switch back at any time.",
 		showDenyButton: true,
 		confirmButtonText: "Phone layout",
 		denyButtonText: "Desktop layout",
