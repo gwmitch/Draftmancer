@@ -29,7 +29,7 @@ export function shortManaCost(card: Card): string {
 
 const ColorOrder = ["W", "U", "B", "R", "G"];
 
-// One group per colour, then gold (multicolour) and colourless.
+// One group per color, then gold (multicolor) and colorless.
 export function colorGroup(card: Card): string {
 	if (card.colors.length > 1) return "M";
 	if (card.colors.length === 1) return card.colors[0];

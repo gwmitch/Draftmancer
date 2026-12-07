@@ -10,7 +10,7 @@
 			@pointerup="onDeckUp"
 			@pointercancel="onDeckCancel"
 		>
-			<p v-if="waiting" class="pack-waiting">Waiting for the next pack</p>
+			<p v-if="waiting" class="pack-waiting">Waiting for other players to pick...</p>
 			<div
 				v-for="(card, index) in packCards"
 				:key="card.uniqueID"
@@ -169,7 +169,7 @@ function layout(index: number) {
 		};
 	}
 	// Carousel: neighbours tilt, shrink and fall away to the sides; less so when zoomed out.
-	// The middle card is centred in the space it has (never above its resting place).
+	// The middle card is centered in the space it has (never above its resting place).
 	const middleY = Math.max(0, box.value.height / 2 - (CardTop + (cardWidth * CardRatio) / 2));
 	const t = zoom.value === 1 ? 0.75 : 0;
 	const d = Math.abs(offset);

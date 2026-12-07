@@ -2,7 +2,7 @@
 	<div class="picks">
 		<div class="picks-head">
 			<h2 class="section-title">
-				Your picks <span class="count">{{ cards.length }}</span>
+				Your Picks <span class="count">{{ cards.length }}</span>
 			</h2>
 			<span class="hint">{{ hint }}</span>
 		</div>
@@ -44,9 +44,9 @@
 			</button>
 		</div>
 
-		<p v-if="cards.length === 0" class="empty">No picks yet. They land here, sorted by colour and cost.</p>
+		<p v-if="cards.length === 0" class="empty">No picks yet. They land here, sorted by color and cost.</p>
 
-		<!-- List: one coloured bar per card -->
+		<!-- List: one colored bar per card -->
 		<div v-else-if="display === 'list'" class="pick-list">
 			<button
 				v-for="card in sorted"
@@ -124,8 +124,8 @@ const Groups: Record<string, { label: string; color: string; ink: string; symbol
 	B: { label: "Black", color: "#4a4148", ink: "#ffffff", symbol: "{B}" },
 	R: { label: "Red", color: "#c4553b", ink: "#ffffff", symbol: "{R}" },
 	G: { label: "Green", color: "#3f7d4a", ink: "#ffffff", symbol: "{G}" },
-	M: { label: "Multicolour", color: "#c9a646", ink: "#1f1a0c" },
-	C: { label: "Colourless", color: "#9aa0a6", ink: "#16181a", symbol: "{C}" },
+	M: { label: "Multicolor", color: "#c9a646", ink: "#1f1a0c" },
+	C: { label: "Colorless", color: "#9aa0a6", ink: "#16181a", symbol: "{C}" },
 };
 const groupStyle = (card: UniqueCard) => Groups[colorGroup(card)];
 

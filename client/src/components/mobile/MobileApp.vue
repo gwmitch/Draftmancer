@@ -39,7 +39,7 @@ onUnmounted(() => document.removeEventListener("visibilitychange", onVisibilityC
 </script>
 
 <style scoped>
-/* Colours, buttons and headings follow the desktop layout (css/app.css), sized up for thumbs. */
+/* Colors, buttons and headings follow the desktop layout (css/app.css), sized up for thumbs. */
 .mobile-app {
 	--bg: #202020;
 	--panel: #282828;

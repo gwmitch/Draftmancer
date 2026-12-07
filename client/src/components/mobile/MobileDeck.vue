@@ -1,12 +1,12 @@
 <template>
 	<header class="deck-head">
-		<h1 class="section-title">Your deck</h1>
-		<p>{{ app.deck.length }} in your deck · {{ app.sideboard.length }} in the sideboard</p>
+		<h1 class="section-title">Your Deck</h1>
+		<p>Deck ({{ app.deck.length }}) · Sideboard ({{ app.sideboard.length }})</p>
 	</header>
 	<main class="deck-body">
 		<MobilePicks :cards="allPicks" />
 		<div v-if="exportText" class="export">
-			<label for="mobile-export">Select all and copy, then import in Arena</label>
+			<label for="mobile-export">Copy this list, then import it in MTGA</label>
 			<textarea id="mobile-export" ref="exportField" readonly :value="exportText"></textarea>
 		</div>
 		<button type="button" class="link" @click="app.setLayout('desktop')">Use the desktop layout</button>
@@ -14,7 +14,7 @@
 	<footer class="deck-foot">
 		<button type="button" class="btn big" @click="app.phoneLayoutPaused = true">Lobby</button>
 		<button type="button" class="btn big confirm" @click="copyForArena">
-			{{ copied ? "Copied" : "Copy for Arena" }}
+			{{ copied ? "Copied!" : "Export to MTGA" }}
 		</button>
 	</footer>
 </template>

@@ -25,17 +25,17 @@ The changes outside this folder are in App.ts (the setting, `mobileLayout`, `pro
 | File              | What it is                                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `phoneLayout.ts`  | The setting's values, the phone check and the question. Loaded with App, so kept tiny.                                                             |
-| `appContext.ts`   | `useApp()` and small card helpers (image, colour group, sorting).                                                                                  |
-| `MobileApp.vue`   | Root: picks the screen from App's game state, the connection bar; shared colours, buttons and headings.                                            |
+| `appContext.ts`   | `useApp()` and small card helpers (image, color group, sorting).                                                                                   |
+| `MobileApp.vue`   | Root: picks the screen from App's game state, the connection bar; shared colors, buttons and headings.                                             |
 | `MobileDraft.vue` | Draft screen: pack and pick number, the timer, the Pack/Picks switch, the Pick button.                                                             |
 | `MobilePack.vue`  | The current pack: a carousel that follows the finger and coasts, three zoom levels (the last shows the whole pack as a grid), reordering, burning. |
-| `MobilePicks.vue` | Your picks as a list, a grid or stacks by mana value, with colour counts and the mana curve.                                                       |
+| `MobilePicks.vue` | Your picks as a list, a grid or stacks by mana value, with color counts and the mana curve.                                                        |
 | `MobileDeck.vue`  | After the draft: your cards and the Arena export.                                                                                                  |
 
 ## Choices worth knowing
 
 - **Speed:** cards move by `transform` and `opacity` only. Both the pack and the picks stay mounted, so switching between them is a visibility change. The carousel's position is a fractional card index animated with `requestAnimationFrame`.
-- **Style:** colours, the bevelled buttons, small-caps titles and the green selection glow follow `css/app.css`. Global rules from the desktop stylesheets that would leak in are reset in `MobileApp.vue`.
+- **Style:** colors, the bevelled buttons, small-caps titles and the green selection glow follow `css/app.css`. Global rules from the desktop stylesheets that would leak in are reset in `MobileApp.vue`.
 - **Preferences:** the zoom level and the picks display are remembered in `localStorage` (`draftmancer-mobile-*` keys). They are view state, so they are not part of the synced settings.
 - **Connection:** instead of the desktop's full-screen "Disconnected!" and "Reconnected!" pop-ups (App.ts skips them in this layout), a thin bar says it is reconnecting. A phone freezes the page in the background and often comes back with a dead connection that the socket would take up to the ping timeout to notice, so after more than 5 s away the layout reconnects at once (`MobileApp.vue`).
 - **No new dependencies.**

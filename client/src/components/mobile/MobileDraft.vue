@@ -70,13 +70,15 @@ const pickReady = computed(() => picking.value && missingPicks.value === 0 && !a
 // The action on the first line; the card's name, which can be long, on its own line below.
 const pickLabel = computed((): { action: string; card?: string } => {
 	if (!picking.value) return { action: "Waiting" };
-	if (missingPicks.value > 0)
-		return { action: app.cardsToPick === 1 ? "Tap a card" : `Select ${missingPicks.value} more` };
+	// Worded like the desktop layout's draft screen.
 	if (app.cardsToPick === 1) {
+		if (missingPicks.value > 0) return { action: "Pick a card" };
 		const card = booster.value.find((c) => c.uniqueID === app.selectedCards[0]);
-		return { action: "Pick", card: card?.name };
+		return { action: "Confirm Pick", card: card?.name };
 	}
-	return { action: `Pick ${app.cardsToPick} cards` };
+	if (missingPicks.value > 0)
+		return { action: `Pick ${app.cardsToPick} cards (${app.selectedCards.length}/${app.cardsToPick})` };
+	return { action: "Confirm Pick" };
 });
 
 function pick() {
@@ -123,7 +125,7 @@ watch(
 
 const picks = computed(() => [...app.deck, ...app.sideboard]);
 
-const statusMessage = computed(() => (reviewing.value ? "Review phase: look over your picks." : ""));
+const statusMessage = computed(() => (reviewing.value ? "Review Phase" : ""));
 
 // ---- Header: where we are and the countdown ----------------------------------------------------------------
 const packNumber = computed(() => (app.draftState?.boosterNumber ?? 0) + 1);
