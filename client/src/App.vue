@@ -1,5 +1,7 @@
 <template>
+	<MobileApp v-if="mobileLayout" />
 	<div
+		v-else
 		id="main-container"
 		:style="`
 			height: ${displayFixedDeck ? fixedDeckState.mainHeight : '100vh'};
@@ -2870,6 +2872,9 @@
 			<font-awesome-icon icon="fa-solid fa-exclamation-triangle" />
 			Disconnected
 		</div>
+		<button v-if="narrowScreen" type="button" class="switch-to-phone-layout" @click="setLayout('auto')">
+			Phone layout
+		</button>
 	</div>
 </template>
 
@@ -2882,6 +2887,18 @@
 <style src="./css/chat.css"></style>
 
 <style scoped>
+.switch-to-phone-layout {
+	position: fixed;
+	right: 12px;
+	bottom: 12px;
+	z-index: 100;
+	padding: 12px 18px;
+	border-radius: 24px;
+	background: #3e78b5;
+	color: #fff;
+	font-weight: 700;
+}
+
 .collection-import-help ol li,
 .collection-import-help ul li {
 	margin: 0.2em 0;

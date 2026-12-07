@@ -64,6 +64,7 @@ import {
 import { eraseCookie, getCookie, setCookie } from "./cookies";
 import { ButtonColor, Alert, fireToast } from "./alerts";
 import { replaceAltArts } from "./altArtDisplay";
+import { AppInjectionKey } from "./components/mobile/appContext";
 import parseCSV from "../../src/parseCSV";
 
 import type CardPool from "./components/CardPool.vue";
@@ -161,9 +162,14 @@ const defaultSettings = {
 	preferredBasics: "",
 	boosterCardScale: 1,
 	autoLand: true,
+	layout: "auto" as "auto" | "mobile" | "desktop", // "auto": the phone layout on narrow screens
 };
 const storedSettings = JSON.parse(localStorage.getItem(localStorageSettingsKey) ?? "{}");
 const initialSettings: typeof defaultSettings = Object.assign({ ...defaultSettings }, storedSettings);
+const layoutParam = new URLSearchParams(window.location.search).get("layout");
+if (layoutParam === "auto" || layoutParam === "mobile" || layoutParam === "desktop")
+	initialSettings.layout = layoutParam;
+const NarrowScreenQuery = window.matchMedia("(max-width: 700px)");
 replaceAltArts.value = initialSettings.replaceAltArts;
 
 export type SessionUser = {
@@ -175,6 +181,7 @@ export type SessionUser = {
 };
 
 const DraftLogLiveComponent = defineAsyncComponent(() => import("./components/DraftLogLive.vue"));
+const MobileApp = defineAsyncComponent(() => import("./components/mobile/MobileApp.vue"));
 const ChooseColorComponent = defineAsyncComponent(() => import("./components/ChooseColor.vue"));
 const ChoosePlayerComponent = defineAsyncComponent(() => import("./components/ChoosePlayer.vue"));
 
@@ -209,6 +216,7 @@ export default defineComponent({
 		HelpModal: defineAsyncComponent(() => import("./components/HelpModal.vue")),
 		HousmanDraft: defineAsyncComponent(() => import("./components/HousmanDraft.vue")),
 		LandControl: defineAsyncComponent(() => import("./components/LandControl.vue")),
+		MobileApp,
 		MinesweeperDraft: defineAsyncComponent(() => import("./components/MinesweeperDraft.vue")),
 		Modal,
 		News,
@@ -228,6 +236,10 @@ export default defineComponent({
 		TeamSealed: defineAsyncComponent(() => import("./components/TeamSealed.vue")),
 		WinchesterDraft: defineAsyncComponent(() => import("./components/WinchesterDraft.vue")),
 		WinstonDraft: defineAsyncComponent(() => import("./components/WinstonDraft.vue")),
+	},
+	provide() {
+		// The phone layout (components/mobile) reads this component's state and calls its methods.
+		return { [AppInjectionKey]: this };
 	},
 	data: () => {
 		const path = window.location.pathname.substring(1).split("/");
@@ -451,6 +463,8 @@ export default defineComponent({
 			},
 			pickOnDblclick: initialSettings.pickOnDblclick,
 			boosterCardScale: initialSettings.boosterCardScale,
+			layout: initialSettings.layout,
+			narrowScreen: NarrowScreenQuery.matches,
 			enableSound: initialSettings.enableSound,
 			enableNotifications:
 				typeof Notification !== "undefined" &&
@@ -3810,6 +3824,9 @@ export default defineComponent({
 			const needed = this.neededWildcards.main[card.rarity as keyof typeof this.neededWildcards.main] || 0;
 			return needed < this.collectionInfos.wildcards[card.rarity as keyof typeof this.collectionInfos.wildcards];
 		},
+		setLayout(layout: "auto" | "mobile" | "desktop") {
+			this.layout = layout;
+		},
 		storeSettings() {
 			const settings: { [key: string]: unknown } = {};
 			for (const key in defaultSettings) settings[key] = this[key as keyof typeof defaultSettings];
@@ -3876,6 +3893,9 @@ export default defineComponent({
 		onEnterBoosterCards: onEnterBoosterCards,
 	},
 	computed: {
+		mobileLayout(): boolean {
+			return this.layout === "mobile" || (this.layout === "auto" && this.narrowScreen);
+		},
 		deckDisplay(): typeof CardPool | null {
 			return this.$refs.deckDisplay as typeof CardPool | null;
 		},
@@ -4184,6 +4204,7 @@ export default defineComponent({
 
 			this.initializeSocket();
 			this.updateURLQuery();
+			NarrowScreenQuery.addEventListener("change", (e) => (this.narrowScreen = e.matches));
 
 			// Initialized only now so it's correctly sync with the server.
 			this.useCollection = initialSettings.useCollection;
@@ -4318,6 +4339,9 @@ export default defineComponent({
 			this.storeSettings();
 		},
 		boosterCardScale() {
+			this.storeSettings();
+		},
+		layout() {
 			this.storeSettings();
 		},
 		deck: {
