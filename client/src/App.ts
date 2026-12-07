@@ -512,8 +512,8 @@ export default defineComponent({
 			this.socket.on("disconnect", () => {
 				console.log("Disconnected from server.");
 				this.socketConnected = false;
-				// Avoid closing an already opened modal
-				if (!Swal.isVisible())
+				// Avoid closing an already opened modal. The phone layout shows a bar instead.
+				if (!this.mobileLayout && !Swal.isVisible())
 					Alert.fire({
 						icon: "error",
 						title: "Disconnected!",
@@ -527,7 +527,7 @@ export default defineComponent({
 				// Re-sync collection on reconnect.
 				if (this.hasCollection) this.socket.emit("setCollection", this.collection);
 
-				fireToast("success", "Reconnected!");
+				if (!this.mobileLayout) fireToast("success", "Reconnected!");
 			});
 
 			this.socket.on("alreadyConnected", async (newID) => {
@@ -1265,13 +1265,14 @@ export default defineComponent({
 					this.selectedCards = [];
 					this.burningCards = [];
 
-					Alert.fire({
-						position: "center",
-						icon: "success",
-						title: "Reconnected to the draft!",
-						showConfirmButton: false,
-						timer: 1500,
-					});
+					if (!this.mobileLayout)
+						Alert.fire({
+							position: "center",
+							icon: "success",
+							title: "Reconnected to the draft!",
+							showConfirmButton: false,
+							timer: 1500,
+						});
 
 					this.deckDisplay?.sync();
 					this.sideboardDisplay?.sync();

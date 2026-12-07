@@ -9,11 +9,33 @@
 <script setup lang="ts">
 // The phone layout. App.vue shows it instead of the desktop layout while drafting and for the resulting deck
 // (see App.ts, mobileLayout); it reads App's state and calls App's methods through useApp().
+import { onMounted, onUnmounted } from "vue";
 import { useApp } from "./appContext";
 import MobileDraft from "./MobileDraft.vue";
 import MobileDeck from "./MobileDeck.vue";
 
 const app = useApp();
+
+// A phone freezes the page while it is in the background, and its connection is often gone when it comes back,
+// but the socket can take up to the ping timeout (about 45 s) to notice, while the pick timer keeps running.
+// So after a few seconds away, reconnect right away: the server puts us back in the draft (rejoinDraft).
+// Closing the engine makes the socket reconnect on its own, as after any dropped connection.
+const ReconnectAfterMs = 5000;
+let hiddenSince = 0;
+
+function onVisibilityChange() {
+	if (document.visibilityState === "hidden") {
+		hiddenSince = Date.now();
+		return;
+	}
+	if (hiddenSince === 0 || Date.now() - hiddenSince < ReconnectAfterMs) return;
+	hiddenSince = 0;
+	// If the socket already knows it is disconnected, it is reconnecting by itself.
+	if (app.socket.connected) app.socket.io.engine?.close();
+}
+
+onMounted(() => document.addEventListener("visibilitychange", onVisibilityChange));
+onUnmounted(() => document.removeEventListener("visibilitychange", onVisibilityChange));
 </script>
 
 <style scoped>
