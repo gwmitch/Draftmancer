@@ -39,6 +39,7 @@
 				<span class="muted">Cards</span>
 				<span v-if="app.useCustomCardList" class="strong">{{ app.customCardList?.name ?? "Custom list" }}</span>
 				<select v-else class="inline-select" :disabled="!isHost" :value="currentSet" @change="setSet">
+					<option value="">All cards</option>
 					<option v-for="set in sets" :key="set.code" :value="set.code">{{ set.fullName }}</option>
 				</select>
 			</label>
@@ -124,7 +125,8 @@ const sets = computed(() =>
 const currentSet = computed(() => app.setRestriction[0] ?? "");
 
 function setSet(event: Event) {
-	app.setRestriction = [(event.target as HTMLSelectElement).value as SetCode];
+	const code = (event.target as HTMLSelectElement).value as SetCode;
+	app.setRestriction = code ? [code] : [];
 }
 
 function setUserName(event: Event) {
