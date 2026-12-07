@@ -1,5 +1,5 @@
 // When to use the phone layout. Kept small: App.ts loads this eagerly, the layout itself is loaded on demand.
-import { Alert } from "../../alerts";
+import { Alert, ButtonColor } from "../../alerts";
 
 // "ask": ask on the first draft started on a phone, then remember the answer as "mobile" or "desktop".
 export type Layout = "ask" | "mobile" | "desktop";
@@ -19,6 +19,8 @@ export async function askToUsePhoneLayout(): Promise<boolean | null> {
 		showDenyButton: true,
 		confirmButtonText: "Phone layout",
 		denyButtonText: "Desktop layout",
+		confirmButtonColor: ButtonColor.Safe,
+		denyButtonColor: "#555", // neither choice is a warning
 	});
 	if (result.isConfirmed) return true;
 	if (result.isDenied) return false;
